@@ -1,0 +1,332 @@
+openapi: 3.1.0
+info:
+  title: MedHead Emergency Reservation API
+  version: 1.0.0
+  summary: Trouver et réserver un lit disponible pour une urgence.
+  description: |
+    Contrat de l'API de réservation d'urgence MedHead. La position du demandeur
+    est toujours transmise dans le corps de la requête et ne doit jamais être
+    placée dans une URL ni dans les journaux applicatifs. La sélection porte
+    sur l'hôpital éligible le plus proche (spécialité et lit disponible).
+
+    Les identifiants de spécialité sont des valeurs API stables associées aux
+    libellés NHS mentionnés dans leur description. Sources : NHS Data Dictionary,
+    Main Specialty and Treatment Function Codes; NHS Occupation Code Manual,
+    version 22.1.
+  contact:
+    name: Équipe MedHead
+  license:
+    name: Proprietary
+servers:
+  - url: http://localhost:8088
+    description: Mock local uniquement; l'API réelle doit utiliser HTTPS.
+tags:
+  - name: Emergency reservations
+    description: Recherche d'un hôpital éligible et réservation atomique d'un lit.
+paths:
+  /api/v1/emergency-requests:
+    post:
+      tags: [Emergency reservations]
+      operationId: createEmergencyReservation
+      summary: Réserver un lit pour une demande d'urgence
+      description: |
+        Sélectionne l'hôpital ayant la spécialité demandée, au moins un lit
+        libre et la plus courte distance à vol d'oiseau depuis la position reçue.
+        Cette distance est une approximation et ne représente pas un trajet routier.
+        Une demande sans hôpital éligible ne crée aucune réservation.
+
+        La réservation et son événement associé doivent être enregistrés de
+        manière atomique par le service. La clé d'idempotence est limitée au
+        principal authentifié et sa correspondance est conservée pendant toute
+        la durée de vie de la réservation.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: |
+            Clé opaque fournie par le client (1 à 128 caractères). Pour le même
+            principal et la même clé, un corps équivalent renvoie la réservation
+            initiale sans réserver un second lit (HTTP 200). Réutiliser la clé
+            avec un corps différent renvoie HTTP 409. La correspondance reste
+            valide tant que la réservation existe.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+          example: 57d2b7cb-ffaf-4ac8-bdd4-66f2ee9db884
+      requestBody:
+        required: true
+        description: Demande d'urgence; aucune donnée identifiant le patient n'est requise.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmergencyRequest'
+            examples:
+              cardiologyNearFredBrooks:
+                summary: Urgence de cardiologie près de Fred Brooks
+                value:
+                  specialty: CARDIOLOGY
+                  location:
+                    latitude: 51.5
+                    longitude: -0.1
+      responses:
+        '201':
+          description: Un nouveau lit a été réservé.
+          headers:
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmergencyReservation'
+              examples:
+                fredBrooks:
+                  value:
+                    reservationId: 6cb3f4c8-a62d-4a7c-ae7f-3d4f62fc0ef7
+                    hospital:
+                      id: fred-brooks
+                      name: Fred Brooks
+                    specialty: CARDIOLOGY
+                    status: RESERVED
+                    reservedAt: '2026-12-28T10:15:30Z'
+                    availableBedsAfterReservation: 1
+        '200':
+          description: La même demande a déjà été traitée; la réservation initiale est renvoyée.
+          headers:
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmergencyReservation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NoEligibleHospital'
+        '409':
+          $ref: '#/components/responses/IdempotencyConflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  headers:
+    IdempotencyReplayed:
+      description: Indique si la réponse provient d'une réservation déjà créée.
+      schema:
+        type: boolean
+  schemas:
+    EmergencyRequest:
+      type: object
+      additionalProperties: false
+      required: [specialty, location]
+      properties:
+        specialty:
+          $ref: '#/components/schemas/Specialty'
+        location:
+          $ref: '#/components/schemas/GeographicPosition'
+    GeographicPosition:
+      type: object
+      description: Coordonnées WGS 84 du demandeur, transmises uniquement dans le corps.
+      additionalProperties: false
+      required: [latitude, longitude]
+      properties:
+        latitude:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+          example: 51.5
+        longitude:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+          example: -0.1
+    Specialty:
+      type: string
+      description: |
+        Sous-ensemble initial des spécialités de référence NHS. Les identifiants
+        en majuscules sont des valeurs API; ils ne prétendent pas partager une
+        même nomenclature numérique NHS.
+      enum:
+        - CARDIOLOGY
+        - CLINICAL_IMMUNOLOGY
+        - DIAGNOSTIC_NEUROPATHOLOGY
+      x-display-names:
+        CARDIOLOGY: Cardiology (NHS Main Specialty code 320)
+        CLINICAL_IMMUNOLOGY: Clinical Immunology (NHS Main Specialty code 313)
+        DIAGNOSTIC_NEUROPATHOLOGY: Diagnostic Neuropathology (NHS Occupation code 086)
+    EmergencyReservation:
+      type: object
+      additionalProperties: false
+      required: [reservationId, hospital, specialty, status, reservedAt, availableBedsAfterReservation]
+      properties:
+        reservationId:
+          type: string
+          format: uuid
+        hospital:
+          $ref: '#/components/schemas/HospitalReference'
+        specialty:
+          $ref: '#/components/schemas/Specialty'
+        status:
+          type: string
+          enum: [RESERVED]
+        reservedAt:
+          type: string
+          format: date-time
+        availableBedsAfterReservation:
+          type: integer
+          minimum: 0
+    HospitalReference:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+    Problem:
+      type: object
+      description: Problem Details response (RFC 9457) with a stable MedHead error code.
+      required: [type, title, status, detail, code]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          default: about:blank
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          type: string
+          description: Code stable et exploitable par le client.
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+  responses:
+    BadRequest:
+      description: Corps JSON invalide ou clé d'idempotence absente/invalide.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Requête invalide
+            status: 400
+            detail: Le corps JSON ne peut pas être interprété.
+            code: BAD_REQUEST
+    Unauthenticated:
+      description: Jeton d'accès absent, expiré ou invalide.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Authentification requise
+            status: 401
+            detail: Un jeton Bearer JWT valide est requis.
+            code: UNAUTHENTICATED
+    NoEligibleHospital:
+      description: Aucun hôpital proche ne possède la spécialité demandée et un lit libre.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Aucun hôpital éligible
+            status: 404
+            detail: Aucun hôpital ne dispose actuellement d'un lit libre pour cette spécialité.
+            code: NO_ELIGIBLE_HOSPITAL
+    IdempotencyConflict:
+      description: La clé a déjà été utilisée avec un corps différent.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Conflit de clé d'idempotence
+            status: 409
+            detail: Cette clé est associée à une autre demande.
+            code: IDEMPOTENCY_KEY_REUSED
+    UnprocessableRequest:
+      description: Spécialité inconnue ou coordonnées hors limites.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Demande invalide
+            status: 422
+            detail: La spécialité n'est pas prise en charge.
+            code: UNSUPPORTED_SPECIALTY
+    RateLimited:
+      description: La limite de requêtes est atteinte; réessayer après le délai indiqué.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Trop de requêtes
+            status: 429
+            detail: Réessayer après le délai indiqué dans Retry-After.
+            code: RATE_LIMITED
+    ServiceUnavailable:
+      description: Service temporairement indisponible; aucune réservation n'est confirmée.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Service indisponible
+            status: 503
+            detail: Réessayer après le délai indiqué dans Retry-After.
+            code: SERVICE_UNAVAILABLE
