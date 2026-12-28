@@ -22,3 +22,8 @@
   - En cours (2026-12-28) : reprise de C5 après confirmation de C1.
   - Terminé (2026-12-28) : YAML analysé et références OpenAPI locales résolues; 9 tests passent; compilation Python OK. Mock accessible sur localhost:8088. Limites : données en mémoire et fictives, authentification JWT simulée par un jeton local; aucun linter ni validateur OpenAPI tiers n'est configuré dans le dépôt.
   - Complément (2026-12-28) : conformité OpenAPI vérifiée avec `openapi-spec-validator 0.7.2` temporaire; lint Ruff (cible Python 3.9), compilation et 9 tests réussis. Aucun outil de validation n'a été ajouté au dépôt.
+- [x] **T2 (B1)** — Initialiser Spring Boot en architecture hexagonale.
+  - **Terminé quand :** le build passe et le domaine ne dépend d'aucun framework.
+  - **Dépendances :** C1 (satisfaite : structure du dépôt et contrat réalisés).
+  - **En cours (2026-12-28)**
+  - **Terminé (2026-12-28) —** `mvn -B -ntp -Dmaven.repo.local=/private/tmp/medhead-maven-repository test` : `BUILD SUCCESS`; recherche des imports Spring/Jakarta/Javax/Lombok/Hibernate dans `domain` : aucun résultat. Limites : aucun test Java n'est découvert; `mvn package` et le démarrage Spring Boot bloquent car Maven Central est inaccessible et les plugins/artéfacts requis ne sont pas en cache. Swagger UI reste à mettre en place quand les dépendances seront disponibles.
