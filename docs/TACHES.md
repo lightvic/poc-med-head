@@ -10,3 +10,4 @@
   - **Terminé quand :** les quatre scénarios sont lisibles par un non-technicien.
   - **Dépendances :** aucune indiquée dans les éléments disponibles.
   - **2026-12-28 —** Quatre scénarios Gherkin en français rédigés : orientation nominale, aucun lit, spécialité absente du référentiel NHS, et deux demandes simultanées pour un seul lit. Vérifications : `git diff --check` ; tests non exécutés, `mvn test` échoue car Maven n'est pas installé et le projet ne déclare pas Cucumber. Limites : les scénarios ne disposent pas encore d'étapes d'exécution ; `contract/openapi.yaml` est absent.
+  - **Complément demandé (2026-12-28) —** Maven 3.10.3 et OpenJDK 27 installés avec Homebrew. `mvn -Dmaven.repo.local=/private/tmp/medhead-maven-repository test` affiche `BUILD SUCCESS`, mais n'exécute aucun test : aucun rapport Surefire ni test Java n'existe, et Cucumber n'est pas configuré. La tâche reste décochée faute de tests exécutables.
