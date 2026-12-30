@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>KafkaOutboxPublisher.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">medhead-api</a> &gt; <a href="index.source.html" class="el_package">com.medhead.api.adapter.out.postgres</a> &gt; <span class="el_source">KafkaOutboxPublisher.java</span></div><h1>KafkaOutboxPublisher.java</h1><pre class="source lang-java linenums">package com.medhead.api.adapter.out.postgres;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/** Publishes durable outbox rows to Kafka and marks them only after broker acknowledgement. */
+@Component
+@ConditionalOnProperty(name = &quot;medhead.outbox.publisher.enabled&quot;, havingValue = &quot;true&quot;, matchIfMissing = true)
+public class KafkaOutboxPublisher {
+
+<span class="fc" id="L23">    private static final Logger LOGGER = LoggerFactory.getLogger(KafkaOutboxPublisher.class);</span>
+    private static final int BATCH_SIZE = 20;
+    private static final long SEND_TIMEOUT_SECONDS = 2;
+
+    private final JdbcTemplate jdbcTemplate;
+    private final KafkaTemplate&lt;String, String&gt; kafkaTemplate;
+    private final TransactionTemplate transactionTemplate;
+    private final String topic;
+
+    /** Creates a publisher with bounded batches and broker acknowledgements. */
+    public KafkaOutboxPublisher(
+            JdbcTemplate jdbcTemplate,
+            KafkaTemplate&lt;String, String&gt; kafkaTemplate,
+            PlatformTransactionManager transactionManager,
+<span class="fc" id="L37">            @Value(&quot;${medhead.outbox.publisher.topic}&quot;) String topic) {</span>
+<span class="fc" id="L38">        this.jdbcTemplate = jdbcTemplate;</span>
+<span class="fc" id="L39">        this.kafkaTemplate = kafkaTemplate;</span>
+<span class="fc" id="L40">        this.transactionTemplate = new TransactionTemplate(transactionManager);</span>
+<span class="fc" id="L41">        this.topic = topic;</span>
+<span class="fc" id="L42">    }</span>
+
+    /** Attempts to publish pending events; a failed send leaves the batch available for retry. */
+    @Scheduled(fixedDelayString = &quot;${medhead.outbox.publisher.poll-delay-ms:1000}&quot;)
+    public void publishPendingEvents() {
+        try {
+<span class="fc" id="L48">            transactionTemplate.executeWithoutResult(status -&gt; publishLockedBatch());</span>
+<span class="fc" id="L49">        } catch (RuntimeException publishFailure) {</span>
+<span class="fc" id="L50">            LOGGER.warn(&quot;Reservation outbox publish failed; events remain pending ({})&quot;,</span>
+<span class="fc" id="L51">                    publishFailure.getClass().getSimpleName());</span>
+<span class="fc" id="L52">        }</span>
+<span class="fc" id="L53">    }</span>
+
+    private void publishLockedBatch() {
+<span class="fc" id="L56">        List&lt;OutboxEvent&gt; events = jdbcTemplate.query(&quot;&quot;&quot;</span>
+                SELECT event_id, payload::text AS payload
+                  FROM reservation_outbox
+                 WHERE published_at IS NULL
+                 ORDER BY created_at, event_id
+                 LIMIT ?
+                 FOR UPDATE SKIP LOCKED
+<span class="fc" id="L63">                &quot;&quot;&quot;, (row, rowNumber) -&gt; new OutboxEvent(</span>
+<span class="fc" id="L64">                        row.getObject(&quot;event_id&quot;, UUID.class), row.getString(&quot;payload&quot;)), BATCH_SIZE);</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        for (OutboxEvent event : events) {</span>
+            try {
+<span class="fc" id="L67">                kafkaTemplate.send(topic, event.eventId().toString(), event.payload())</span>
+<span class="fc" id="L68">                        .get(SEND_TIMEOUT_SECONDS, TimeUnit.SECONDS);</span>
+<span class="nc" id="L69">            } catch (InterruptedException interrupted) {</span>
+<span class="nc" id="L70">                Thread.currentThread().interrupt();</span>
+<span class="nc" id="L71">                throw new IllegalStateException(&quot;Kafka outbox send was interrupted&quot;, interrupted);</span>
+<span class="fc" id="L72">            } catch (Exception sendFailure) {</span>
+<span class="fc" id="L73">                throw new IllegalStateException(&quot;Kafka outbox send failed&quot;, sendFailure);</span>
+<span class="fc" id="L74">            }</span>
+<span class="fc" id="L75">            jdbcTemplate.update(&quot;UPDATE reservation_outbox SET published_at = CURRENT_TIMESTAMP WHERE event_id = ?&quot;,</span>
+<span class="fc" id="L76">                    event.eventId());</span>
+<span class="fc" id="L77">        }</span>
+<span class="fc" id="L78">    }</span>
+
+<span class="fc" id="L80">    private record OutboxEvent(UUID eventId, String payload) {</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

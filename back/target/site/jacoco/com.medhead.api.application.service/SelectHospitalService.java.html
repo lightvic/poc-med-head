@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SelectHospitalService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">medhead-api</a> &gt; <a href="index.source.html" class="el_package">com.medhead.api.application.service</a> &gt; <span class="el_source">SelectHospitalService.java</span></div><h1>SelectHospitalService.java</h1><pre class="source lang-java linenums">package com.medhead.api.application.service;
+
+import java.util.Objects;
+import java.util.Optional;
+
+import com.medhead.api.application.port.in.SelectHospitalUseCase;
+import com.medhead.api.application.port.out.HospitalCatalog;
+import com.medhead.api.domain.model.Hospital;
+import com.medhead.api.domain.model.Specialty;
+import com.medhead.api.domain.service.NearestHospitalSelector;
+
+/** Loads hospital reference data and delegates emergency eligibility selection to the domain. */
+public final class SelectHospitalService implements SelectHospitalUseCase {
+
+    private final HospitalCatalog hospitalCatalog;
+    private final NearestHospitalSelector selector;
+
+    /** Creates the use case backed by the configured hospital catalog. */
+<span class="fc" id="L19">    public SelectHospitalService(HospitalCatalog hospitalCatalog) {</span>
+<span class="fc" id="L20">        this.hospitalCatalog = Objects.requireNonNull(hospitalCatalog, &quot;hospitalCatalog must not be null&quot;);</span>
+<span class="fc" id="L21">        this.selector = new NearestHospitalSelector();</span>
+<span class="fc" id="L22">    }</span>
+
+    /** {@inheritDoc} */
+    @Override
+    public Optional&lt;Hospital&gt; selectNearestEligible(
+            Specialty specialty, double requesterLatitude, double requesterLongitude) {
+<span class="fc" id="L28">        return selector.selectNearestEligible(</span>
+<span class="fc" id="L29">                hospitalCatalog.findAll(), specialty, requesterLatitude, requesterLongitude);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Hospital.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">medhead-api</a> &gt; <a href="index.source.html" class="el_package">com.medhead.api.domain.model</a> &gt; <span class="el_source">Hospital.java</span></div><h1>Hospital.java</h1><pre class="source lang-java linenums">package com.medhead.api.domain.model;
+
+import java.util.Objects;
+import java.util.Set;
+
+/** Immutable hospital reference data used by the emergency routing domain.
+ *
+ * @param id stable internal identifier
+ * @param name fictional display name
+ * @param latitude WGS 84 latitude in decimal degrees
+ * @param longitude WGS 84 longitude in decimal degrees
+ * @param availableBeds number of currently available beds in the fixture
+ * @param specialties supported NHS specialties
+ */
+public record Hospital(
+        String id,
+        String name,
+        double latitude,
+        double longitude,
+        int availableBeds,
+        Set&lt;Specialty&gt; specialties) {
+
+    /** Validates and freezes a hospital's reference data. */
+<span class="fc" id="L24">    public Hospital {</span>
+<span class="pc bpc" id="L25" title="2 of 4 branches missed.">        if (id == null || id.isBlank()) {</span>
+<span class="nc" id="L26">            throw new IllegalArgumentException(&quot;Hospital id must not be blank&quot;);</span>
+        }
+<span class="pc bpc" id="L28" title="2 of 4 branches missed.">        if (name == null || name.isBlank()) {</span>
+<span class="nc" id="L29">            throw new IllegalArgumentException(&quot;Hospital name must not be blank&quot;);</span>
+        }
+<span class="pc bpc" id="L31" title="3 of 6 branches missed.">        if (!Double.isFinite(latitude) || latitude &lt; -90 || latitude &gt; 90) {</span>
+<span class="nc" id="L32">            throw new IllegalArgumentException(&quot;Hospital latitude must be between -90 and 90&quot;);</span>
+        }
+<span class="pc bpc" id="L34" title="3 of 6 branches missed.">        if (!Double.isFinite(longitude) || longitude &lt; -180 || longitude &gt; 180) {</span>
+<span class="nc" id="L35">            throw new IllegalArgumentException(&quot;Hospital longitude must be between -180 and 180&quot;);</span>
+        }
+<span class="pc bpc" id="L37" title="1 of 2 branches missed.">        if (availableBeds &lt; 0) {</span>
+<span class="nc" id="L38">            throw new IllegalArgumentException(&quot;Available beds must not be negative&quot;);</span>
+        }
+<span class="fc" id="L40">        specialties = Set.copyOf(Objects.requireNonNull(specialties, &quot;specialties must not be null&quot;));</span>
+<span class="pc bpc" id="L41" title="1 of 2 branches missed.">        if (specialties.isEmpty()) {</span>
+<span class="nc" id="L42">            throw new IllegalArgumentException(&quot;A hospital must have at least one specialty&quot;);</span>
+        }
+<span class="fc" id="L44">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,12 @@
+com/medhead/api/acceptance/EmergencyRoutingSteps$RequestOutcome.class
+com/medhead/api/acceptance/EmergencyRoutingSteps.class
+com/medhead/api/adapter/out/catalog/ReferenceHospitalCatalogTest.class
+com/medhead/api/acceptance/EmergencyRoutingCucumberTest.class
+com/medhead/api/adapter/in/web/OpenApiContractControllerTest.class
+com/medhead/api/adapter/in/web/EmergencyReservationFlowIntegrationTest.class
+com/medhead/api/acceptance/EmergencyRoutingSteps$HospitalFixture.class
+com/medhead/api/acceptance/EmergencyRoutingSteps$RequestStatus.class
+com/medhead/api/application/service/GetServiceHealthServiceTest.class
+com/medhead/api/application/service/SelectHospitalServiceTest.class
+com/medhead/api/domain/service/NearestHospitalSelectorTest.class
+com/medhead/api/adapter/in/web/EmergencyReservationControllerIntegrationTest.class

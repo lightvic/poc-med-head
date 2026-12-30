@@ -1,0 +1,9 @@
+/Users/hichamslimani/poc-med-head/back/src/test/java/com/medhead/api/acceptance/EmergencyRoutingCucumberTest.java
+/Users/hichamslimani/poc-med-head/back/src/test/java/com/medhead/api/acceptance/EmergencyRoutingSteps.java
+/Users/hichamslimani/poc-med-head/back/src/test/java/com/medhead/api/adapter/in/web/EmergencyReservationControllerIntegrationTest.java
+/Users/hichamslimani/poc-med-head/back/src/test/java/com/medhead/api/adapter/in/web/EmergencyReservationFlowIntegrationTest.java
+/Users/hichamslimani/poc-med-head/back/src/test/java/com/medhead/api/adapter/in/web/OpenApiContractControllerTest.java
+/Users/hichamslimani/poc-med-head/back/src/test/java/com/medhead/api/adapter/out/catalog/ReferenceHospitalCatalogTest.java
+/Users/hichamslimani/poc-med-head/back/src/test/java/com/medhead/api/application/service/GetServiceHealthServiceTest.java
+/Users/hichamslimani/poc-med-head/back/src/test/java/com/medhead/api/application/service/SelectHospitalServiceTest.java
+/Users/hichamslimani/poc-med-head/back/src/test/java/com/medhead/api/domain/service/NearestHospitalSelectorTest.java

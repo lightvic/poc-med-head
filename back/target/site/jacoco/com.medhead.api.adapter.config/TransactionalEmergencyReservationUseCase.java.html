@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TransactionalEmergencyReservationUseCase.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">medhead-api</a> &gt; <a href="index.source.html" class="el_package">com.medhead.api.adapter.config</a> &gt; <span class="el_source">TransactionalEmergencyReservationUseCase.java</span></div><h1>TransactionalEmergencyReservationUseCase.java</h1><pre class="source lang-java linenums">package com.medhead.api.adapter.config;
+
+import org.springframework.transaction.support.TransactionTemplate;
+
+import com.medhead.api.application.port.in.CreateEmergencyReservationCommand;
+import com.medhead.api.application.port.in.CreateEmergencyReservationUseCase;
+import com.medhead.api.application.port.in.EmergencyReservationResult;
+import com.medhead.api.application.service.CreateEmergencyReservationService;
+
+/** Adds a PostgreSQL transaction boundary around the framework-free reservation use case. */
+final class TransactionalEmergencyReservationUseCase implements CreateEmergencyReservationUseCase {
+
+    private final CreateEmergencyReservationService delegate;
+    private final TransactionTemplate transactionTemplate;
+
+    TransactionalEmergencyReservationUseCase(
+<span class="fc" id="L17">            CreateEmergencyReservationService delegate, TransactionTemplate transactionTemplate) {</span>
+<span class="fc" id="L18">        this.delegate = delegate;</span>
+<span class="fc" id="L19">        this.transactionTemplate = transactionTemplate;</span>
+<span class="fc" id="L20">    }</span>
+
+    /** Runs inventory, idempotency, reservation, and outbox writes in one transaction. */
+    @Override
+    public EmergencyReservationResult create(
+            String principal, String idempotencyKey, CreateEmergencyReservationCommand command) {
+<span class="fc" id="L26">        return transactionTemplate.execute(status -&gt; delegate.create(principal, idempotencyKey, command));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

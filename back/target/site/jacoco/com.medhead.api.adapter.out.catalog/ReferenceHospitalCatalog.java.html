@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReferenceHospitalCatalog.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">medhead-api</a> &gt; <a href="index.source.html" class="el_package">com.medhead.api.adapter.out.catalog</a> &gt; <span class="el_source">ReferenceHospitalCatalog.java</span></div><h1>ReferenceHospitalCatalog.java</h1><pre class="source lang-java linenums">package com.medhead.api.adapter.out.catalog;
+
+import java.util.List;
+import java.util.Set;
+
+import org.springframework.stereotype.Component;
+
+import com.medhead.api.application.port.out.HospitalCatalog;
+import com.medhead.api.domain.model.Hospital;
+import com.medhead.api.domain.model.Specialty;
+
+/** In-memory fixture of the fictional hospitals used by the MedHead PoC. */
+@Component
+public class ReferenceHospitalCatalog implements HospitalCatalog {
+
+<span class="fc" id="L16">    private static final List&lt;Hospital&gt; HOSPITALS = List.of(</span>
+            new Hospital(&quot;fred-brooks&quot;, &quot;Fred Brooks&quot;, 51.5, -0.1, 2,
+<span class="fc" id="L18">                    Set.of(Specialty.CARDIOLOGY, Specialty.CLINICAL_IMMUNOLOGY)),</span>
+            new Hospital(&quot;julia-crusher&quot;, &quot;Julia Crusher&quot;, 51.6, -0.1, 0,
+<span class="fc" id="L20">                    Set.of(Specialty.CARDIOLOGY)),</span>
+            new Hospital(&quot;beverly-bashir&quot;, &quot;Beverly Bashir&quot;, 51.7, -0.1, 5,
+<span class="fc" id="L22">                    Set.of(Specialty.CLINICAL_IMMUNOLOGY, Specialty.DIAGNOSTIC_NEUROPATHOLOGY)));</span>
+
+    /** Creates the fixture catalog used in local development and the PoC. */
+<span class="fc" id="L25">    public ReferenceHospitalCatalog() {</span>
+<span class="fc" id="L26">    }</span>
+
+    /** Returns the immutable set of fictional hospitals in the reference fixture. */
+    @Override
+    public List&lt;Hospital&gt; findAll() {
+<span class="fc" id="L31">        return HOSPITALS;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

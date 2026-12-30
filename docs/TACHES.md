@@ -6,13 +6,15 @@
   - **Terminé quand :** chaque critère (200 ms à 800 req/s, 90 % de bon acheminement, part système des 12 min) a une méthode de mesure.
   - **Dépendances :** aucune indiquée dans les éléments disponibles.
   - **2026-12-28 —** Méthodes documentées pour les trois critères ; borne des 12 minutes précisée (réception API → réservation confirmée, rapportée à 720 s). Vérifications : Maven indisponible (`mvn: command not found`), aucune source de tests ou configuration de lint Markdown dans le dépôt ; `git diff --check` signale seulement un espace vide final préexistant dans `../README.md`. Limites : aucun flux métier ni test de mesure disponible dans cette version ; percentile p95 proposé pour le seuil de 200 ms, à valider.
-- [ ] **T2 (C4)** — Écrire les scénarios BDD : cas nominal, aucun lit, spécialité inconnue, et deux demandes pour le dernier lit.
+- [x] **T2 (C4)** — Écrire les scénarios BDD : cas nominal, aucun lit, spécialité inconnue, et deux demandes pour le dernier lit.
   - **Terminé quand :** les quatre scénarios sont lisibles par un non-technicien.
   - **Dépendances :** aucune indiquée dans les éléments disponibles.
+  - **En cours (2026-12-29) —** Rendre les scénarios C4 exécutables avec Cucumber et vérifier les quatre cas.
   - **2026-12-28 —** Quatre scénarios Gherkin en français rédigés : orientation nominale, aucun lit, spécialité absente du référentiel NHS, et deux demandes simultanées pour un seul lit. Vérifications : `git diff --check` ; tests non exécutés, `mvn test` échoue car Maven n'est pas installé et le projet ne déclare pas Cucumber. Limites : les scénarios ne disposent pas encore d'étapes d'exécution ; `../contract/openapi.yaml` est absent.
   - **Complément demandé (2026-12-28) —** Maven 3.10.3 et OpenJDK 27 installés avec Homebrew. `mvn -Dmaven.repo.local=/private/tmp/medhead-maven-repository test` affiche `BUILD SUCCESS`, mais n'exécute aucun test : aucun rapport Surefire ni test Java n'existe, et Cucumber n'est pas configuré. La tâche reste décochée faute de tests exécutables.
-  - **Complément en cours (2026-12-28) —** Ajouter Cucumber pour découvrir et exécuter le fichier de scénarios.
+  - **Complément terminé (2026-12-29) —** Runner JUnit Platform et définitions Cucumber ajoutés; les quatre scénarios sont découverts et exécutés.
   - **2026-12-28 —** Framework Maven Cucumber-JVM 8.1.0 ajouté (`cucumber-java`, moteur JUnit Platform et suite JUnit Platform). Vérification : `mvn -Dmaven.repo.local=/private/tmp/medhead-maven-repository test` affiche `BUILD SUCCESS`. Limite : aucune suite ni définition d'étapes créée, donc aucun scénario exécuté, conformément au périmètre demandé.
+  - **Terminé (2026-12-29) —** Les 4 scénarios Cucumber passent; `mvn --batch-mode --no-transfer-progress -Dmaven.repo.local=/private/tmp/medhead-maven-repository -f back/pom.xml verify` : 7 tests réussis, 0 échec; `git diff --check` réussi. Limites : les définitions s'appuient sur un modèle de scénario isolé et ne testent pas encore le cas d'usage applicatif B4; aucun linter Java n'est configuré.
 - [x] T1 — C5 : Définir `../contract/openapi.yaml` : spécialités, demande d'urgence, erreurs, idempotence.
   - Terminé quand : le contrat est validé et un mock est disponible.
   - Dépendances : C1.
@@ -27,3 +29,25 @@
   - **Dépendances :** C1 (satisfaite : structure du dépôt et contrat réalisés).
   - **En cours (2026-12-28)**
   - **Terminé (2026-12-28) —** `mvn -B -ntp -Dmaven.repo.local=/private/tmp/medhead-maven-repository test` : `BUILD SUCCESS`; recherche des imports Spring/Jakarta/Javax/Lombok/Hibernate dans `domain` : aucun résultat. Limites : aucun test Java n'est découvert; `mvn package` et le démarrage Spring Boot bloquent car Maven Central est inaccessible et les plugins/artéfacts requis ne sont pas en cache. Swagger UI reste à mettre en place quand les dépendances seront disponibles.
+- [ ] **T3 (B2)** — Mettre en place la CI back pour compiler, exécuter les tests et publier les rapports de tests et de couverture à chaque push.
+  - **Terminé quand :** un workflow CI s'exécute à chaque push et produit des rapports de tests et de couverture consultables comme artefacts.
+  - **Dépendances :** B1 (satisfaite : B1 est terminée ci-dessus).
+  - **2026-12-29 —** Workflow GitHub Actions configuré pour `push`, build Maven `verify`, archivage Surefire/JaCoCo; JaCoCo et JUnit Jupiter ajoutés et test unitaire de délégation santé écrit. Vérifications locales : XML Maven et YAML valides, `git diff --check` réussi, 5 tests statiques OpenAPI réussis. Limites : `mvn verify` bloqué avant compilation car Maven Central est inaccessible et JaCoCo n'est pas en cache; les 4 tests HTTP du contrat sont empêchés par l'interdiction locale d'ouvrir un socket. Aucun rapport GitHub n'est disponible avant un push. Voir `docs/CI-B2-validation.md`.
+  - **Nouvelle vérification (2026-12-29) —** mêmes blocages reproduits : Maven Central ne résout pas `jacoco-maven-plugin:0.8.16`, et les 4 tests HTTP du contrat ne peuvent pas ouvrir de socket. Les contrôles XML, YAML et `git diff --check` passent. La tâche reste décochée.
+  - **Complément (2026-12-29) —** `mvn --batch-mode --no-transfer-progress -f back/pom.xml verify` passe après autorisation réseau : 1 test Java réussi et rapport JaCoCo produit. B2 reste décochée jusqu'au premier lancement GitHub Actions sur push, nécessaire pour confirmer les artefacts CI.
+  - **Nouvelle validation (2026-12-29) —** `mvn --batch-mode --no-transfer-progress -Dmaven.repo.local=/private/tmp/medhead-maven-repository -f back/pom.xml verify` : 7 tests réussis, 0 échec; rapport JaCoCo et rapports Surefire présents; XML Maven, YAML du workflow et `git diff --check` valides. Swagger UI et le rapport JaCoCo répondent en HTTP 200 en local. Limite : aucun run GitHub Actions/artefact distant vérifié; B2 reste décochée jusqu'à cette vérification. Détails dans `docs/CI-B2-validation.md`.
+- [x] **T4** — Rétablir l'accès à Maven Central pour compiler et tester le backend.
+  - **Terminé quand :** Maven peut résoudre les artefacts depuis Central et `mvn verify` aboutit.
+  - **Dépendances :** B2 (configuration Maven de build et de couverture présente).
+  - **2026-12-29 —** `mvn --batch-mode --no-transfer-progress -f back/pom.xml verify` réussi avec accès réseau autorisé : Central a livré les plugins et dépendances au cache `~/.m2`; 1 test Java passé, JAR produit et rapport JaCoCo généré. Aucun proxy ni miroir de dépôt n'était configuré ou nécessaire. Limite : le bac à sable bloque la résolution DNS et l'accès aux verrous de `~/.m2` en mode normal; l'exécution Maven dans ce bac demande l'autorisation réseau pour chaque commande.
+- [x] **T5 (B3)** — Charger les spécialités NHS et les trois hôpitaux fictifs de référence.
+  - **Terminé quand :** le catalogue backend contient Fred Brooks, Julia Crusher et Beverly Bashir avec les lits et spécialités de l'exemple.
+  - **Dépendances :** B1 (satisfaite : B1 est terminée ci-dessus).
+  - **Terminé (2026-12-29) —** Catalogue backend ajouté avec les trois hôpitaux, leurs lits disponibles, coordonnées fictives et spécialités NHS/code sources issus du contrat; `mvn --batch-mode --no-transfer-progress -Dmaven.repo.local=/private/tmp/medhead-maven-repository -f back/pom.xml verify` : 2 tests passés, 0 échec; `git diff --check` réussi. Limites : aucun linter n'est configuré; le backend démarre sur le port 49188 après conflit sur 8080/8081, mais `/swagger-ui.html` renvoie 404 car Swagger UI n'est pas configuré.
+  - **Complément en cours (2026-12-29) —** Mettre en place Swagger UI localement et la faire afficher le contrat OpenAPI existant.
+  - **Complément terminé (2026-12-29) —** Springdoc Swagger UI ajouté, configuré par profil `local` et lié à `127.0.0.1`; Swagger lit le `contract/openapi.yaml` canonique servi sur `/openapi.yaml`. `mvn --batch-mode --no-transfer-progress -Dmaven.repo.local=/private/tmp/medhead-maven-repository -f back/pom.xml verify` : 3 tests passés, 0 échec; contrôles HTTP : profil par défaut renvoie 404 sur Swagger, profil `local` renvoie 200 sur Swagger UI, le YAML et la configuration UI. Instructions de démarrage ajoutées au `README.md`. Limite : aucun linter n'est configuré.
+- [ ] **T6 (B4)** — Sélectionner l'hôpital en TDD.
+  - **Terminé quand :** les tests unitaires et les cas limites passent.
+  - **Dépendances :** B1 et C4.
+  - **2026-12-29 — Bloquée avant démarrage :** B1 est terminée, mais C4 reste décochée : les scénarios BDD n'ont ni suite d'exécution ni définitions d'étapes. Aucun test backend lancé et aucune modification backend commencée; reprendre après C4.
+  - **Mise à jour (2026-12-29) —** C4 est terminée; la dépendance est satisfaite et B4 peut démarrer. B4 n'a pas été commencée dans le cadre de la correction C4.

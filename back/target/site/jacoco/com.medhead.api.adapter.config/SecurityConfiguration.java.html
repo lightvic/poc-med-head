@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SecurityConfiguration.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">medhead-api</a> &gt; <a href="index.source.html" class="el_package">com.medhead.api.adapter.config</a> &gt; <span class="el_source">SecurityConfiguration.java</span></div><h1>SecurityConfiguration.java</h1><pre class="source lang-java linenums">package com.medhead.api.adapter.config;
+
+import java.io.IOException;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.oauth2.jwt.BadJwtException;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.AuthenticationEntryPoint;
+
+import tools.jackson.databind.ObjectMapper;
+import com.medhead.api.adapter.in.web.ProblemResponse;
+
+/** Protects emergency reservation requests with JWT resource-server authentication. */
+@Configuration
+<span class="fc" id="L29">public class SecurityConfiguration {</span>
+
+    /** Creates the HTTP security filter chain for the API and local Swagger endpoints. */
+    @Bean
+    SecurityFilterChain securityFilterChain(HttpSecurity http, AuthenticationEntryPoint problemEntryPoint)
+            throws Exception {
+<span class="fc" id="L35">        return http</span>
+<span class="fc" id="L36">                .csrf(csrf -&gt; csrf.disable())</span>
+<span class="fc" id="L37">                .authorizeHttpRequests(authorize -&gt; authorize</span>
+<span class="fc" id="L38">                        .requestMatchers(HttpMethod.POST, &quot;/api/v1/emergency-requests&quot;).authenticated()</span>
+<span class="fc" id="L39">                        .anyRequest().permitAll())</span>
+<span class="fc" id="L40">                .exceptionHandling(exceptions -&gt; exceptions.authenticationEntryPoint(problemEntryPoint))</span>
+<span class="fc" id="L41">                .oauth2ResourceServer(resourceServer -&gt; resourceServer</span>
+<span class="fc" id="L42">                        .authenticationEntryPoint(problemEntryPoint)</span>
+<span class="fc" id="L43">                        .jwt(Customizer.withDefaults()))</span>
+<span class="fc" id="L44">                .build();</span>
+    }
+
+    /**
+     * Creates a decoder that verifies signed JWTs using the configured JWK Set and issuer.
+     * With either setting absent, the decoder rejects every token so the API remains fail-closed.
+     */
+    @Bean
+    JwtDecoder jwtDecoder(
+            @Value(&quot;${medhead.security.jwt.jwk-set-uri:}&quot;) String jwkSetUri,
+            @Value(&quot;${medhead.security.jwt.issuer-uri:}&quot;) String issuerUri) {
+<span class="pc bpc" id="L55" title="2 of 4 branches missed.">        if (jwkSetUri.isBlank() || issuerUri.isBlank()) {</span>
+<span class="nc" id="L56">            return token -&gt; {</span>
+<span class="nc" id="L57">                throw new BadJwtException(&quot;JWT issuer and JWK Set URI are not configured&quot;);</span>
+            };
+        }
+<span class="fc" id="L60">        NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();</span>
+<span class="fc" id="L61">        OAuth2TokenValidator&lt;Jwt&gt; subjectValidator = token -&gt; {</span>
+<span class="pc bpc" id="L62" title="1 of 4 branches missed.">            if (token.getSubject() == null || token.getSubject().isBlank()) {</span>
+<span class="fc" id="L63">                return OAuth2TokenValidatorResult.failure(</span>
+                        new OAuth2Error(&quot;invalid_token&quot;, &quot;JWT subject is required&quot;, null));
+            }
+<span class="fc" id="L66">            return OAuth2TokenValidatorResult.success();</span>
+        };
+<span class="fc" id="L68">        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator&lt;&gt;(</span>
+<span class="fc" id="L69">                JwtValidators.createDefaultWithIssuer(issuerUri), subjectValidator));</span>
+<span class="fc" id="L70">        return decoder;</span>
+    }
+
+    /** Writes the contract-shaped authentication failure without logging token contents. */
+    @Bean
+    AuthenticationEntryPoint problemAuthenticationEntryPoint(ObjectMapper objectMapper) {
+<span class="fc" id="L76">        return (request, response, exception) -&gt; writeUnauthorized(objectMapper, response);</span>
+    }
+
+    private static void writeUnauthorized(ObjectMapper objectMapper,
+            jakarta.servlet.http.HttpServletResponse response) throws IOException {
+<span class="fc" id="L81">        response.setStatus(401);</span>
+<span class="fc" id="L82">        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);</span>
+<span class="fc" id="L83">        response.setHeader(&quot;WWW-Authenticate&quot;, &quot;Bearer&quot;);</span>
+<span class="fc" id="L84">        objectMapper.writeValue(response.getOutputStream(), new ProblemResponse(</span>
+                &quot;about:blank&quot;, &quot;Authentification requise&quot;, 401,
+                &quot;Un jeton Bearer JWT valide est requis.&quot;, &quot;UNAUTHENTICATED&quot;));
+<span class="fc" id="L87">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

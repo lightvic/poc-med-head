@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CreateEmergencyReservationCommand.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">medhead-api</a> &gt; <a href="index.source.html" class="el_package">com.medhead.api.application.port.in</a> &gt; <span class="el_source">CreateEmergencyReservationCommand.java</span></div><h1>CreateEmergencyReservationCommand.java</h1><pre class="source lang-java linenums">package com.medhead.api.application.port.in;
+
+import java.util.Objects;
+
+import com.medhead.api.domain.model.Specialty;
+
+/** Validated emergency-routing data after the REST adapter has parsed the request. */
+public record CreateEmergencyReservationCommand(Specialty specialty, double latitude, double longitude) {
+
+    /** Ensures the command contains a supported specialty and valid WGS 84 coordinates. */
+<span class="fc" id="L11">    public CreateEmergencyReservationCommand {</span>
+<span class="fc" id="L12">        Objects.requireNonNull(specialty, &quot;specialty must not be null&quot;);</span>
+<span class="pc bpc" id="L13" title="3 of 6 branches missed.">        if (!Double.isFinite(latitude) || latitude &lt; -90 || latitude &gt; 90) {</span>
+<span class="nc" id="L14">            throw new IllegalArgumentException(&quot;Latitude must be between -90 and 90&quot;);</span>
+        }
+<span class="pc bpc" id="L16" title="3 of 6 branches missed.">        if (!Double.isFinite(longitude) || longitude &lt; -180 || longitude &gt; 180) {</span>
+<span class="nc" id="L17">            throw new IllegalArgumentException(&quot;Longitude must be between -180 and 180&quot;);</span>
+        }
+<span class="fc" id="L19">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NearestHospitalSelector.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">medhead-api</a> &gt; <a href="index.source.html" class="el_package">com.medhead.api.domain.service</a> &gt; <span class="el_source">NearestHospitalSelector.java</span></div><h1>NearestHospitalSelector.java</h1><pre class="source lang-java linenums">package com.medhead.api.domain.service;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+import com.medhead.api.domain.model.Hospital;
+import com.medhead.api.domain.model.Specialty;
+
+/** Selects the closest hospital that can accept a request for a specialty. */
+public final class NearestHospitalSelector {
+
+    private static final double EARTH_MEAN_RADIUS_KILOMETRES = 6_371.0088;
+
+    /** Creates a stateless selector. */
+<span class="fc" id="L17">    public NearestHospitalSelector() {</span>
+<span class="fc" id="L18">    }</span>
+
+    /**
+     * Finds the eligible hospital with the shortest great-circle distance from a request location.
+     * A hospital is eligible when it offers the requested specialty and has at least one free bed.
+     *
+     * @param hospitals reference hospitals to consider
+     * @param specialty requested specialty
+     * @param requesterLatitude WGS 84 latitude in decimal degrees
+     * @param requesterLongitude WGS 84 longitude in decimal degrees
+     * @return the nearest eligible hospital, or empty when no hospital is eligible
+     * @throws NullPointerException if hospitals or specialty is null
+     * @throws IllegalArgumentException if the request coordinates are not finite WGS 84 coordinates
+     */
+    public Optional&lt;Hospital&gt; selectNearestEligible(
+            List&lt;Hospital&gt; hospitals,
+            Specialty specialty,
+            double requesterLatitude,
+            double requesterLongitude) {
+<span class="fc" id="L37">        Objects.requireNonNull(hospitals, &quot;hospitals must not be null&quot;);</span>
+<span class="fc" id="L38">        Objects.requireNonNull(specialty, &quot;specialty must not be null&quot;);</span>
+<span class="fc" id="L39">        validateCoordinates(requesterLatitude, requesterLongitude);</span>
+
+<span class="fc" id="L41">        return hospitals.stream()</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">                .filter(hospital -&gt; hospital.availableBeds() &gt; 0)</span>
+<span class="fc" id="L43">                .filter(hospital -&gt; hospital.specialties().contains(specialty))</span>
+<span class="fc" id="L44">                .min(Comparator.comparingDouble(hospital -&gt; distanceKilometres(</span>
+<span class="fc" id="L45">                        requesterLatitude, requesterLongitude, hospital.latitude(), hospital.longitude())));</span>
+    }
+
+    private static void validateCoordinates(double latitude, double longitude) {
+<span class="pc bpc" id="L49" title="1 of 6 branches missed.">        if (!Double.isFinite(latitude) || latitude &lt; -90 || latitude &gt; 90) {</span>
+<span class="fc" id="L50">            throw new IllegalArgumentException(&quot;Requester latitude must be between -90 and 90&quot;);</span>
+        }
+<span class="pc bpc" id="L52" title="1 of 6 branches missed.">        if (!Double.isFinite(longitude) || longitude &lt; -180 || longitude &gt; 180) {</span>
+<span class="fc" id="L53">            throw new IllegalArgumentException(&quot;Requester longitude must be between -180 and 180&quot;);</span>
+        }
+<span class="fc" id="L55">    }</span>
+
+    private static double distanceKilometres(
+            double latitudeA, double longitudeA, double latitudeB, double longitudeB) {
+<span class="fc" id="L59">        double latitudeDelta = Math.toRadians(latitudeB - latitudeA);</span>
+<span class="fc" id="L60">        double longitudeDelta = Math.toRadians(longitudeB - longitudeA);</span>
+<span class="fc" id="L61">        double latitudeARadians = Math.toRadians(latitudeA);</span>
+<span class="fc" id="L62">        double latitudeBRadians = Math.toRadians(latitudeB);</span>
+<span class="fc" id="L63">        double haversine = Math.pow(Math.sin(latitudeDelta / 2), 2)</span>
+<span class="fc" id="L64">                + Math.cos(latitudeARadians) * Math.cos(latitudeBRadians)</span>
+<span class="fc" id="L65">                * Math.pow(Math.sin(longitudeDelta / 2), 2);</span>
+<span class="fc" id="L66">        double centralAngle = 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - Math.min(1, haversine)));</span>
+<span class="fc" id="L67">        return EARTH_MEAN_RADIUS_KILOMETRES * centralAngle;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
